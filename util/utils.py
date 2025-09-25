@@ -229,6 +229,36 @@ def ms_test(model, img):
 
     return final_result / 14
 
+def evaluate_tumor(model, loader, nclass):
+    """
+    只評估模型 prediction
+    可視化 predictin & GT
+    """
+    model.eval()
+    metric = meanIOU(num_classes=nclass)
+    with torch.no_grad():
+        for index, batch in enumerate(loader):
+            id = batch["img_id"]
+            img = batch["high_res_img"].cuda()
+            mask = batch["high_res_mask"].cuda()
+            low_res_img = batch["low_res_img"].cuda()
+            
+            b = img.size(0)
+
+            pred = model(img)
+            pred = pred.argmax(dim=1)
+            
+            # Evlauate
+            pred_np = pred.cpu().numpy().astype(int)  # [B, H, W]
+            mask_np = (mask.cpu().numpy() // 255).astype(int)   # [B, H, W], 轉成 0/1
+            metric.add_batch(pred_np, mask_np)
+
+    iou_class, mIOU = metric.evaluate()
+    print(f'Per-class IoU: {iou_class}')
+    mIOU = mIOU * 100.0
+
+    return mIOU, iou_class
+
 
 def evaluate(model, loader, mode, cfg):
     model.eval()

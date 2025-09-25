@@ -17,7 +17,7 @@ def build_cur_cls_label(mask, nclass):
 def clean_mask(mask, cls_label, softmax=True):
     if softmax:
         mask = F.softmax(mask, dim=1)
-    n, c = cls_label.size()
+    n, c = cls_label.size(0) , cls_label.size(1)
     """Remove any masks of labels that are not present"""
     return mask * cls_label.view(n, c, 1, 1)
 
